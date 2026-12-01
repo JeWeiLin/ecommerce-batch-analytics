@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>電商批次分析平台 · 系統架構</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif TC', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · Ecommerce-Batch-Analytics</p>
+    <h1>電商批次分析平台 · 系統架構</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 540" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="architecture-title architecture-desc">
+        <title id="architecture-title">電商批次分析平台系統架構</title>
+        <desc id="architecture-desc">每日 CSV 由 Airflow 排程的 Spark job 寫入 Delta Lake 的 Bronze、Silver、Gold 三層，無效資料進 Quarantine、執行指標進 Ops，再由 Trino 查詢並在 Superset 呈現。</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- ============ Zones (bg -> zones -> arrows -> nodes) ============ -->
+        <!-- Zone: Delta Lake -->
+        <rect x="212" y="200" width="536" height="256" rx="8"
+              fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="440" y="204" width="80" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="488" y="213" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.14em">DELTA LAKE</text>
+        <svg x="441" y="202" width="16" height="16" viewBox="0 0 96.8 93.83"><title>Delta Lake</title><path fill="#00add4" d="M95.89,77.27L51.45,1.28c-.99-1.7-3.45-1.7-4.44,0L9.23,65.85c-.66,1.14,.53,2.45,1.73,1.89,.49-.23,1.05-.46,1.67-.69v.03s1.02-.4,2.76-.95c1.92-.59,4.03-1.15,5.93-1.62,5.33-1.23,12.33-2.23,18.63-1.19,5.8,.96,9.84,2.52,12.78,4.05,1.35,.7,2.62-1.06,1.53-2.12-4.22-4.1-10.71-9.05-20.58-11.12-.43-.09-.65-.58-.43-.96l14.87-25.42c.49-.84,1.7-.84,2.18,0l28.4,48.56c.6,1.02,.1,2.33-1.03,2.7-2.23,.74-4.88,1.3-7.86,1.3-1.89,0-3.8-.22-5.71-.67,0,0-5.5-.87-12.86-5.26s-21.54-9.99-37.45-.92c-6.78,4.36-11.3,10.32-13.68,14.06-.37,.59,.27,1.28,.88,.96,5.47-2.92,20.21-9.82,33.5-7.34,7.9,1.47,16.92,7.43,26.3,10.85h0c15.52,5.75,30.73-3.88,30.76-3.9,1.61-1.06,2.55-1.87,2.71-2.01l.19-.17c2.48-2.16,3.07-5.79,1.41-8.62h0l.03-.02Z"/></svg>
+
+        <!-- Zone: Analytics -->
+        <rect x="776" y="64" width="160" height="256" rx="8"
+              fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="828" y="68" width="56" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="856" y="77" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.14em">ANALYTICS</text>
+
+        <!-- ============ Arrows (drawn before nodes) ============ -->
+        <!-- Landing -> Bronze -->
+        <line x1="168" y1="264" x2="228" y2="264" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- Bronze -> Silver -->
+        <line x1="356" y1="264" x2="416" y2="264" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- Silver -> Gold (headline path) -->
+        <line x1="544" y1="264" x2="604" y2="264" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <!-- Gold -> Trino -->
+        <line x1="732" y1="264" x2="792" y2="264" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- Trino -> Superset -->
+        <line x1="856" y1="232" x2="856" y2="160" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- Ops -> Trino (enters Trino bottom) -->
+        <path d="M 732,400 H 848 Q 856,400 856,392 V 296"
+              fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- Bronze -> Quarantine (invalid rows, side path) -->
+        <line x1="292" y1="296" x2="292" y2="368" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <!-- Airflow -> Delta Lake zone (runs the Spark jobs) -->
+        <line x1="384" y1="160" x2="384" y2="200" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- Airflow -> Ops (metrics / DQ results, dashed; hops over Silver -> Gold) -->
+        <path d="M 448,128 H 564 Q 572,128 572,136 V 256 a 8,8 0 0,0 0,16 V 392 Q 572,400 580,400 H 604"
+              fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+
+        <!-- ============ Arrow labels ============ -->
+        <rect x="392" y="174" width="84" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="442" y="183" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">SPARK JOBS</text>
+        <svg x="392" y="171.5" width="18" height="15" viewBox="42.8 1.3 25.4 21"><title>Apache Spark</title><path fill="#E25A1C" d="M62.061 17.243c-.058.123-.085.186-.117.245-.85 1.594-1.698 3.19-2.555 4.78-.087.159-.076.254.042.39 1.352 1.558 2.697 3.122 4.044 4.685.047.054.09.113.108.21-.394-.101-.788-.201-1.181-.304-1.634-.427-3.268-.853-4.9-1.285-.152-.04-.221.003-.297.128-.927 1.528-1.86 3.053-2.792 4.578-.048.08-.1.157-.202.223-.075-.407-.152-.814-.225-1.221l-.777-4.314c-.028-.156-.067-.31-.08-.467-.014-.148-.09-.203-.227-.245-1.925-.596-3.848-1.198-5.772-1.8-.084-.026-.167-.06-.257-.141l4.744-1.86c-.058-.045-.096-.08-.138-.108-.984-.628-1.97-1.253-2.95-1.884-.118-.075-.211-.086-.343-.027-1.175.521-2.355 1.033-3.531 1.552-.529.233-1.004.542-1.374.988-.837 1.01-.672 2.158.443 2.86.365.23.78.401 1.192.534 1.886.606 3.779 1.19 5.67 1.777.159.049.233.119.262.288.252 1.44.514 2.877.776 4.315.141.768.216 1.557.595 2.26.146.272.32.537.528.764.75.822 1.799.854 2.593.07.268-.264.498-.576.698-.895.874-1.407 1.735-2.823 2.59-4.24.102-.169.193-.202.38-.153 2.11.558 4.222 1.107 6.333 1.657.436.114.876.155 1.323.073.974-.18 1.4-.91 1.07-1.838-.15-.422-.409-.78-.7-1.116-1.473-1.71-2.944-3.42-4.422-5.125-.121-.14-.124-.24-.04-.396.882-1.64 1.756-3.283 2.634-4.925.21-.393.37-.8.375-1.252.01-1.027-.75-1.867-1.785-2.016-.58-.084-1.118.038-1.66.203-1.323.404-2.648.8-3.974 1.193-.123.037-.17.084-.191.215-.153.92-.319 1.838-.48 2.757-.004.025.003.052.007.109l4.563-1.242" transform="matrix(1 0 0 -1 0 35.974)"/></svg>
+
+        <rect x="468" y="108" width="76" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="506" y="117" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">METRICS · DQ</text>
+
+        <rect x="300" y="326" width="48" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="324" y="335" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">INVALID</text>
+
+        <!-- ============ Nodes ============ -->
+        <!-- Airflow DAG (backend) -->
+        <rect x="320" y="96" width="128" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="320" y="96" width="128" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="328" y="104" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="344" y="113" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ORCH</text>
+        <text x="384" y="132" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Airflow DAG</text>
+        <text x="384" y="148" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">@daily · 5 tasks</text>
+        <svg x="419" y="101" width="22" height="22" viewBox="0 0 175 175"><title>Apache Airflow</title><path fill="#017cee" d="m4.186 172.44 82.21-84.271c.515-.528.614-1.345.184-1.944-5-6.98-14.224-8.19-17.642-12.88C58.81 59.451 56.24 51.588 51.888 52.076c-.303.034-.574.198-.788.416L21.401 82.937C4.316 100.45 1.866 139.01 1.417 171.298c-.02 1.459 1.75 2.186 2.769 1.142"/><path fill="#00ad46" d="m172.44 170.357-84.271-82.21c-.528-.515-1.345-.614-1.944-.185-6.98 5.001-8.19 14.224-12.88 17.643-13.893 10.127-21.756 12.697-21.268 17.049.034.304.198.575.416.788l30.444 29.699c17.513 17.085 56.073 19.535 88.361 19.984 1.459.021 2.186-1.749 1.142-2.768"/><path fill="#04d659" fill-rule="evenodd" d="M82.936 153.141c-9.566-9.332-14.005-27.795 4.335-65.868-29.806 13.32-40.252 30.83-35.113 35.843z"/><path fill="#00c7d4" d="m170.355 2.105-82.21 84.271c-.515.528-.614 1.344-.184 1.944 5 6.98 14.224 8.19 17.642 12.88 10.128 13.892 12.698 21.755 17.049 21.268.304-.034.575-.198.789-.417l29.698-30.443c17.086-17.514 19.536-56.073 19.985-88.362.02-1.459-1.75-2.186-2.769-1.141"/><path fill="#11e1ee" fill-rule="evenodd" d="M153.14 91.608c-9.333 9.566-27.796 14.005-65.87-4.336 13.321 29.807 30.831 40.253 35.844 35.114z"/><path fill="#e43921" d="m2.103 4.187 84.272 82.21c.527.515 1.344.614 1.943.185 6.98-5.001 8.19-14.224 12.88-17.643 13.893-10.127 21.756-12.697 21.268-17.049-.034-.304-.198-.575-.416-.788L91.606 21.403C74.093 4.318 35.533 1.868 3.245 1.419c-1.46-.02-2.186 1.75-1.142 2.768"/><path fill="#ff7557" fill-rule="evenodd" d="M91.606 21.403c9.566 9.332 14.005 27.795-4.335 65.868 29.806-13.32 40.252-30.83 35.113-35.843z"/><path fill="#0cb6ff" fill-rule="evenodd" d="M21.403 82.937c9.332-9.567 27.795-14.005 65.868 4.335-13.32-29.807-30.83-40.252-35.843-35.114z"/></svg>
+
+        <!-- Landing CSV (input) -->
+        <rect x="40" y="232" width="128" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="40" y="232" width="128" height="64" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+        <rect x="48" y="240" width="28" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/>
+        <text x="62" y="249" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SRC</text>
+        <text x="104" y="268" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Landing CSV</text>
+        <text x="104" y="284" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">4 files · daily</text>
+        <g transform="translate(-61.3 -97.9) scale(1.4)" fill="none" stroke="#1d6f42" stroke-width="0.8"><title>CSV files</title><path d="M148.5 238.5 h7 l4 4 v11 h-11 z" fill="#ffffff"/><path d="M155.5 238.5 v4 h4"/><path d="M150.5 246.5 h7 M150.5 249 h7 M150.5 251.5 h5" stroke-width="0.8"/></g>
+
+        <!-- Bronze (store) -->
+        <rect x="228" y="232" width="128" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="228" y="232" width="128" height="64" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="236" y="240" width="28" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.50)" stroke-width="0.8"/>
+        <text x="250" y="249" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">RAW</text>
+        <text x="292" y="268" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Bronze</text>
+        <text x="292" y="284" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">raw · lineage</text>
+
+        <!-- Silver (store) -->
+        <rect x="416" y="232" width="128" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="416" y="232" width="128" height="64" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="424" y="240" width="36" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.50)" stroke-width="0.8"/>
+        <text x="442" y="249" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CLEAN</text>
+        <text x="480" y="268" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Silver</text>
+        <text x="480" y="284" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">typed · deduped</text>
+
+        <!-- Gold (focal) -->
+        <rect x="604" y="232" width="128" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="604" y="232" width="128" height="64" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <rect x="612" y="240" width="32" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.50)" stroke-width="0.8"/>
+        <text x="628" y="249" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">MART</text>
+        <text x="668" y="268" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Gold</text>
+        <text x="668" y="284" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">star schema · SCD2</text>
+
+        <!-- Quarantine (optional / side path) -->
+        <rect x="228" y="368" width="128" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="228" y="368" width="128" height="64" rx="6" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+        <rect x="236" y="376" width="24" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+        <text x="248" y="385" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DQ</text>
+        <text x="292" y="404" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Quarantine</text>
+        <text x="292" y="420" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">_dq_reason</text>
+
+        <!-- Ops (store) -->
+        <rect x="604" y="368" width="128" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="604" y="368" width="128" height="64" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="612" y="376" width="28" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.50)" stroke-width="0.8"/>
+        <text x="626" y="385" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">OBS</text>
+        <text x="668" y="404" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Ops</text>
+        <text x="668" y="420" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">metrics · dq_results</text>
+
+        <!-- Trino (backend) -->
+        <rect x="792" y="232" width="128" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="792" y="232" width="128" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="800" y="240" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="814" y="249" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SQL</text>
+        <text x="856" y="268" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Trino</text>
+        <text x="856" y="284" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Delta · read-only</text>
+        <svg x="896" y="235" width="18" height="24.8" viewBox="4 14 138 190"><title>Trino</title><path d="M72.7039 192.138C75.1166 189.262 67.4825 192.318 66.4022 191.168C66.4022 191.168 62.5131 192.066 56.6075 192.21C50.6298 192.354 34.7134 187.321 30.7884 179.197C26.8273 170.965 23.5143 154.286 26.6832 142.926C29.8521 131.567 36.5139 123.479 36.5139 123.479C36.5139 123.479 16.8165 99.2143 9.72254 78.6165C2.62858 58.0187 -6.58996 20.3459 6.87776 15.7087C20.3455 11.0715 28.4837 46.4436 32.7689 69.7375C37.0541 93.0314 45.3004 115.139 45.3004 115.139C45.3004 115.139 52.7904 109.855 62.4051 106.907C72.0197 103.995 78.8256 103.744 78.8256 103.744C78.8256 103.744 73.7842 70.4205 82.2826 46.3358C90.7809 22.2511 99.7114 -2.69637 111.379 0.215366C123.046 3.1271 116.492 27.6432 111.018 41.0156C105.545 54.388 95.3182 75.0218 92.8335 85.087C90.3488 95.1882 89.4125 105.541 89.4125 105.541C89.4125 105.541 105.509 108.093 116.312 120.064C127.151 132.034 132.841 149.145 131.328 157.485C129.816 165.861 121.857 174.057 116.816 175.782C112.531 177.22 95.6422 187.07 95.6422 187.07L72.7039 192.138Z" fill="white"/><path d="M81.4545 103.313C81.4545 103.313 84.0472 71.8227 89.1606 53.0223C94.274 34.2218 103.565 18.2612 108.282 19.5194C112.999 20.7775 105.329 39.4342 98.6672 57.2281C91.9694 75.022 86.1358 104.607 86.1358 104.607L81.4545 103.313Z" fill="#DD00A1"/><path d="M39.1789 120.891L41.5555 117.548C41.5555 117.548 32.8411 89.3291 28.2318 71.9306C23.6226 54.5321 18.2571 32.8199 12.5675 34.7251C6.87795 36.6303 7.70618 54.3883 16.7807 77.2148C25.8552 100.041 39.1789 120.891 39.1789 120.891Z" fill="#DD00A1"/><path d="M45.3005 184.805C48.94 184.805 51.8903 181.86 51.8903 178.227C51.8903 174.594 48.94 171.648 45.3005 171.648C41.6611 171.648 38.7107 174.594 38.7107 178.227C38.7107 181.86 41.6611 184.805 45.3005 184.805Z" fill="#F9D8D2"/><path d="M120.093 163.057C123.733 163.057 126.683 160.112 126.683 156.479C126.683 152.846 123.733 149.9 120.093 149.9C116.454 149.9 113.503 152.846 113.503 156.479C113.503 160.112 116.454 163.057 120.093 163.057Z" fill="#F9D8D2"/><path d="M93.0497 163.776C92.7256 163.704 92.3655 163.92 92.2934 164.243C92.2934 164.279 91.3572 168.054 88.6925 169.024C86.3878 169.887 83.8311 168.557 83.1469 168.162L81.7425 163.345C83.2189 161.871 85.1995 158.096 84.9114 157.09C84.5513 155.868 82.2107 154.034 79.0058 154.969C75.8009 155.903 74.0724 158.671 74.5766 160.469C75.0087 161.979 79.3299 163.452 80.5542 163.812L81.9226 168.557C81.6345 169.204 80.5542 171.397 78.3216 172.044C75.7289 172.799 72.7401 169.851 72.704 169.815C72.452 169.563 72.0559 169.563 71.8038 169.815C71.5517 170.067 71.5517 170.462 71.8038 170.714C71.9478 170.858 75.3328 174.237 78.6817 173.266C81.0944 172.583 82.3907 170.57 82.8949 169.492C84.0112 170.067 86.3878 171.037 88.7645 170.354C88.9085 170.318 89.0166 170.282 89.1606 170.211C92.4735 168.988 93.5178 164.675 93.5538 164.495C93.5898 164.171 93.3737 163.848 93.0497 163.776Z" fill="#10110E"/><path d="M36.5501 123.479C36.5501 123.479 20.8498 103.349 15.6283 91.9173C10.4069 80.486 2.91684 61.0385 1.47644 47.0909C0.0360477 33.1434 0.180088 27.8232 0.180088 27.8232C0.180088 27.8232 5.00542 59.9601 10.4789 73.009C15.9524 86.0578 36.5501 123.479 36.5501 123.479Z" fill="#E5E5E5"/><path d="M78.8258 103.78C78.8258 103.78 75.1888 67.4371 80.8063 51.0811C86.4239 34.7251 93.3378 14.9181 98.0551 9.02274C102.808 3.12738 102.808 3.12738 102.808 3.12738C102.808 3.12738 86.2078 35.1564 82.9669 58.4503C79.726 81.7082 78.8258 103.78 78.8258 103.78Z" fill="#E5E5E5"/><path d="M52.2144 153.926C49.4776 154.717 47.8932 157.593 48.7214 160.289C49.5136 163.021 52.3944 164.603 55.0952 163.776C57.8319 162.985 59.4164 160.109 58.5881 157.413C57.7959 154.681 54.9151 153.136 52.2144 153.926ZM54.9511 158.096C54.1949 158.312 53.4387 157.881 53.2227 157.162C53.0066 156.407 53.4387 155.652 54.1589 155.436C54.9151 155.221 55.6713 155.652 55.8874 156.371C56.1035 157.09 55.7074 157.881 54.9511 158.096Z" fill="#10110E"/><path d="M100.936 139.727C98.1991 140.518 96.6146 143.394 97.4429 146.09C98.2351 148.822 101.116 150.404 103.817 149.577C106.553 148.786 108.138 145.91 107.31 143.214C106.553 140.518 103.673 138.936 100.936 139.727ZM103.709 143.897C102.952 144.113 102.196 143.681 101.98 142.962C101.764 142.208 102.196 141.453 102.916 141.237C103.673 141.021 104.429 141.453 104.645 142.172C104.861 142.927 104.429 143.681 103.709 143.897Z" fill="#10110E"/><path opacity="0.2" d="M89.1584 186.438C114.551 179.05 130.81 158.244 125.473 139.967C120.137 121.689 95.2261 112.861 69.8334 120.249C44.4408 127.637 28.182 148.444 33.5184 166.721C38.8549 184.999 63.7657 193.826 89.1584 186.438Z" fill="#8ACCCE"/><path d="M129.816 118.77L123.442 96.878C126.755 94.865 128.556 91.1264 127.511 87.6036C126.287 83.3978 121.354 81.0252 116.672 82.3912C111.991 83.7572 109.11 88.3945 110.335 92.6003C111.343 96.1231 114.872 98.28 118.761 98.2081L124.991 119.525L124.378 119.705C111.379 98.963 87.9003 90.5872 62.7294 97.9205C37.5584 105.254 22.2182 124.773 22.4343 149.361L20.2377 150.008C15.0882 151.518 11.9554 156.515 13.3238 161.152L18.2571 177.975C19.6255 182.612 24.955 185.165 30.1044 183.655L33.0572 182.792C37.4144 188.364 42.9599 192.857 49.6218 195.949L48.1094 198.357L46.4889 200.946C45.6967 202.24 45.9848 203.821 47.2451 204.684C60.1367 213.419 77.7455 215.612 95.4264 210.472C113.107 205.331 126.791 194.187 132.949 179.773C133.561 178.371 132.949 176.897 131.58 176.214L126.251 173.661C130.104 167.658 132.481 160.72 133.129 153.675L136.406 152.704C141.555 151.194 144.688 146.198 143.32 141.561L138.386 124.737C137.27 121.142 133.741 118.842 129.816 118.77ZM69.6793 121.969C92.9777 115.175 116.348 124.989 121.858 143.789C127.799 164.135 109.182 179.449 88.2604 185.524C67.3387 191.599 43.3921 188.687 37.4504 168.341C31.9049 149.541 46.3809 128.727 69.6793 121.969Z" fill="white"/><path d="M141.123 140.698L131.688 143.43C131.256 141.956 131.04 140.374 130.572 138.685C128.664 132.106 126.143 126.175 123.226 120.567L127.259 119.381C131.292 118.195 135.145 120.064 136.19 123.695L141.123 140.698Z" fill="#CECECE"/><path d="M136.73 149.577L132.229 150.907C132.192 147.6 131.904 144.149 131.364 140.77L140.403 138.146L141.519 141.956C142.455 145.227 140.403 148.534 136.73 149.577Z" fill="#CECECE"/><path d="M16.6006 151.087L20.2016 150.044C20.6697 155.328 21.642 160.864 23.1904 166.22C23.5505 167.479 23.9106 168.737 24.5228 170.103L16.5646 172.439L12.3874 158.168C11.3071 155.149 13.2156 152.093 16.6006 151.087Z" fill="#CECECE"/><path d="M68.599 119.453C62.4773 121.25 56.8237 124.018 51.9264 127.397L45.6606 105.937C50.558 102.594 56.1035 100.005 62.4053 98.1721C68.707 96.3388 74.7567 95.5479 80.6983 95.7277L87.0361 117.368C80.9864 117.008 74.7207 117.656 68.599 119.453Z" fill="#F8B600"/><path d="M46.0567 110.862L51.0621 127.972C37.0902 138.289 29.9243 154.358 34.2815 169.24C39.899 188.472 62.0091 196.2 89.0526 188.328C116.096 180.456 130.608 162.23 124.954 142.855C120.633 127.972 105.905 118.267 88.5845 117.044L83.5791 99.9335C103.781 101.192 120.129 114.708 126.683 137.175C134.065 162.446 119.625 185.057 90.529 193.504C61.433 201.952 37.0902 190.629 29.6722 165.214C23.1904 142.927 29.7082 122.76 46.0567 110.862Z" fill="#CECECE"/><path d="M16.5286 172.439L24.2707 170.175C26.0352 174.848 27.9797 179.449 30.0323 183.727L26.1792 184.841C23.0464 185.74 19.5894 182.792 18.185 178.011L16.5286 172.439Z" fill="#CECECE"/><path d="M120.677 96.2256C124.438 95.1313 126.689 91.5095 125.704 88.136C124.719 84.7626 120.872 82.915 117.11 84.0093C113.349 85.1036 111.099 88.7254 112.084 92.0989C113.068 95.4723 116.916 97.3199 120.677 96.2256Z" fill="#CECECE"/><path d="M46.777 200.478C46.777 200.478 36.6942 212.089 32.7331 221.615C28.772 231.141 25.7472 243.867 27.1876 253.393C28.6279 262.955 32.6971 263.925 35.3618 264.752C38.0265 265.579 46.5609 265.004 51.8544 253.213C57.1478 241.422 55.7434 242.932 55.7434 242.932C55.7434 242.932 62.8374 263.745 70.8316 276.255C78.8258 288.765 90.601 307.026 103.241 302.209C115.88 297.392 109.146 284.631 108.714 281.252C108.282 277.873 111.235 275.608 113.863 274.853C116.492 274.098 121.39 272.948 124.81 280.03C128.231 287.111 125.351 294.876 138.062 292.144C150.738 289.412 151.206 271.51 151.314 251.523C151.422 231.573 147.029 213.707 147.029 213.707C147.029 213.707 164.781 190.485 169.031 178.227C173.28 165.969 176.953 157.341 170.651 150.547C164.349 143.753 155.887 147.132 149.693 152.668C143.464 158.204 131.328 171.433 131.328 171.433L128.195 175.171L130.824 179.593C130.824 179.593 117.32 203.534 97.695 208.423C78.0696 213.311 55.4193 206.913 55.4193 206.913L46.777 200.478Z" fill="white"/><path d="M35.974 215.36C35.974 215.36 33.1652 219.962 32.0849 223.089C31.4727 224.886 29.2041 231.573 29.2041 231.573C29.2041 231.573 35.6139 235.922 38.1706 234.592C40.7273 233.262 41.5915 229.452 42.7798 226.648C44.0402 223.664 45.0125 222.586 44.5803 220.105C44.1122 217.589 35.974 215.36 35.974 215.36Z" fill="#DD00A1"/><path d="M131.94 170.426L142.887 159.139C142.887 159.139 149.657 159.606 149.837 161.188C150.017 162.769 145.66 167.802 144.508 168.952C143.356 170.103 141.627 172.511 140.223 172.907C138.818 173.302 131.94 170.426 131.94 170.426Z" fill="#DD00A1"/><path d="M120.525 227.043L121.714 231.141L150.341 229.056L149.657 224.958L120.525 227.043Z" fill="black"/><path d="M83.507 237.827L84.6953 241.961L60.3886 255.334L58.8402 251.38L83.507 237.827Z" fill="black"/><path d="M121.714 231.141L120.309 239.841L101.152 247.318C101.152 247.318 113.251 248.36 120.201 245.628C127.151 242.896 123.514 240.272 126.359 236.857C129.204 233.442 150.306 229.092 150.306 229.092" fill="#CECECE"/><path d="M85.5236 226.073L113.503 217.949C113.503 217.949 115.628 218.092 116.636 218.775C117.644 219.458 118.617 220.932 118.617 220.932L123.55 237.863C123.55 237.863 123.694 240.056 123.01 241.171C122.326 242.285 121.029 243.507 121.029 243.507L92.7256 251.739C92.7256 251.739 90.8531 252.099 89.3767 251.236C87.9003 250.409 86.82 248.899 86.82 248.899L81.4545 231.141C81.4545 231.141 81.0224 229.703 82.6788 227.906C83.6871 226.828 85.5236 226.073 85.5236 226.073Z" fill="#F8B600"/><path d="M114.764 229.2L90.385 236.282C90.2769 236.318 90.1329 236.246 90.0969 236.138L89.1966 233.082C89.1606 232.975 89.2326 232.831 89.3407 232.795L113.719 225.713C113.827 225.677 113.971 225.749 114.007 225.857L114.908 228.913C114.944 229.02 114.872 229.164 114.764 229.2Z" fill="white"/><path d="M104.321 242.716C105.653 242.716 106.734 241.638 106.734 240.308C106.734 238.978 105.653 237.899 104.321 237.899C102.988 237.899 101.908 238.978 101.908 240.308C101.908 241.638 102.988 242.716 104.321 242.716Z" fill="white"/><path d="M113.719 239.984C115.052 239.984 116.132 238.906 116.132 237.576C116.132 236.246 115.052 235.167 113.719 235.167C112.387 235.167 111.307 236.246 111.307 237.576C111.307 238.906 112.387 239.984 113.719 239.984Z" fill="white"/><path d="M94.6701 245.52C96.0026 245.52 97.0828 244.442 97.0828 243.112C97.0828 241.782 96.0026 240.703 94.6701 240.703C93.3376 240.703 92.2574 241.782 92.2574 243.112C92.2574 244.442 93.3376 245.52 94.6701 245.52Z" fill="white"/><path d="M93.6259 206.374C76.125 211.478 58.7683 209.753 45.7327 201.521L49.3697 195.733C61.1809 199.759 75.2248 199.867 90.457 195.446C105.653 191.024 118.401 183.439 126.179 173.733L131.904 176.142C125.351 190.053 111.127 201.269 93.6259 206.374Z" fill="#CECECE"/><path d="M99.7835 223.161C99.7835 223.161 87 226.828 86.3518 227.079C85.7036 227.331 83.5791 228.194 83.255 229.236C82.8949 230.279 82.8229 230.746 82.9669 231.393C83.1109 232.04 86.0637 242.033 86.0637 242.033C86.0637 242.033 83.7951 232.256 84.9834 230.063C86.3518 227.475 99.7835 223.161 99.7835 223.161Z" fill="#D69A03"/><path d="M118.329 95.2244L126.251 122.257L121.57 94.2898L118.329 95.2244Z" fill="#CECECE"/><path d="M83.6151 243.184L60.3887 255.334C60.3887 255.334 66.0062 269.641 72.9561 279.598C79.9061 289.556 86.2438 297.284 89.2686 299.225C92.2935 301.167 89.1966 297.284 92.9417 292.252C96.6867 287.219 97.3349 286.68 97.3349 286.68C97.3349 286.68 78.2136 272.229 75.5489 264.069C72.8841 255.909 83.6151 243.184 83.6151 243.184Z" fill="#CECECE"/><path d="M55.7434 242.932L59.8846 232.328C59.8846 232.328 61.8651 243.112 64.4578 243.831C67.0505 244.586 82.2467 238.51 82.2467 238.51L58.8043 251.416L55.7434 242.932Z" fill="#CECECE"/><path d="M44.4362 106.512C44.4362 106.512 31.3286 113.737 26.0352 129.374C20.7417 145.011 22.3982 149.433 22.3982 149.433C22.3982 149.433 24.4867 162.086 28.6279 171.972C32.769 181.857 38.8187 192.821 51.1701 196.308C63.5215 199.795 85.0914 199.795 102.412 191.096C119.733 182.361 120.921 179.737 120.921 179.737C120.921 179.737 79.4739 199.651 60.1366 193.684C40.7992 187.753 37.5223 179.09 34.2814 169.24C31.0405 159.39 29.096 145.946 36.262 138.469C43.428 130.992 50.4499 125.888 50.4499 125.888L44.4362 106.512Z" fill="#CECECE"/><path d="M146.993 213.671L144.796 206.158C144.796 206.158 159.092 188.58 165.142 180.132C171.227 171.72 171.839 169.851 171.839 169.851C171.839 169.851 166.258 185.92 159.2 196.272C152.178 206.661 146.993 213.671 146.993 213.671Z" fill="#CECECE"/><path d="M116.744 274.278C116.744 274.278 118.725 273.343 120.885 275.285C123.046 277.226 125.783 282.51 125.783 282.51C125.783 282.51 128.087 280.173 132.697 278.843C137.306 277.513 140.403 278.268 140.403 278.268C140.403 278.268 132.265 273.307 127.691 271.115C123.046 268.922 116.744 274.278 116.744 274.278Z" fill="#CECECE"/><path d="M33.6693 233.981L29.1681 231.537C29.1681 231.537 26.4313 243.903 26.7914 248.648C27.1515 253.393 27.8357 256.7 27.8357 256.7C27.8357 256.7 28.0878 236.605 33.6693 233.981Z" fill="#CECECE"/><path d="M46.777 200.478L35.974 215.36L39.611 216.583L50.1979 202.995L46.777 200.478Z" fill="#CECECE"/><path d="M35.974 215.36L33.1652 220.465L29.2041 231.537L33.3452 234.017L39.611 216.583L35.974 215.36Z" fill="#B20088"/><path d="M117.32 182.469C117.32 182.469 101.548 193.253 89.8448 195.841C78.1416 198.429 62.1531 198.357 58.2641 197.962C54.375 197.566 52.1424 196.776 52.1424 196.776L49.2616 197.602L48.9375 198.789C48.9375 198.789 57.5439 202.132 70.6875 201.305C83.8671 200.478 95.1382 198.393 104.357 192.965C113.647 187.465 117.32 182.469 117.32 182.469Z" fill="#B20088"/></svg>
+
+        <!-- Superset (external / consumer) -->
+        <rect x="792" y="96" width="128" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="792" y="96" width="128" height="64" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <rect x="800" y="104" width="24" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+        <text x="812" y="113" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">BI</text>
+        <text x="856" y="132" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Superset</text>
+        <text x="856" y="148" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">dashboard · SQL Lab</text>
+        <svg x="883" y="103" width="30" height="15" viewBox="17 14.5 77 39"><title>Apache Superset</title><path d="M73.79,15.23C67.32,15.23 61.36,18.87 55.6,25.23C49.94,18.77 43.88,15.23 37.11,15.23C25.9,15.23 17.72,23.23 17.72,34C17.72,44.77 25.9,52.67 37.11,52.67C44,52.67 49.34,49.44 55.3,43C61.06,49.46 66.92,52.69 73.79,52.69C85,52.67 93.18,44.8 93.18,34C93.18,23.2 85,15.23 73.79,15.23ZM37.19,41.37C32.44,41.37 29.61,38.24 29.61,34.1C29.61,29.96 32.44,26.74 37.19,26.74C41.19,26.74 44.46,29.96 48,34.3C44.66,38.34 41.13,41.37 37.19,41.37ZM73.45,41.37C69.51,41.37 66.18,38.24 62.64,34.1C66.28,29.76 69.41,26.74 73.45,26.74C78.2,26.74 81,30 81,34.1C81,38.2 78.2,41.37 73.45,41.37Z" style="fill:rgb(72,72,72);fill-rule:nonzero;"/><path d="M63.74,50L71.28,41C68.28,40.1 65.51,37.4 62.64,34.05L55.3,43C57.703,45.788 60.556,48.154 63.74,50Z" style="fill:rgb(32,167,201);fill-rule:nonzero;"/><path d="M55.6,25.22C53.213,22.392 50.378,19.973 47.21,18.06L39.66,27.16C42.53,28.16 45.07,30.74 47.77,34.03L48.07,34.24L55.6,25.22Z" style="fill:rgb(32,167,201);fill-rule:nonzero;"/></svg>
+
+        <!-- ============ Legend strip ============ -->
+        <line x1="40" y1="480" x2="920" y2="480" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="496" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">LEGEND</text>
+
+        <rect x="40" y="508" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <text x="60" y="516" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Focal</text>
+
+        <rect x="120" y="508" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="140" y="516" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Engine</text>
+
+        <rect x="200" y="508" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <text x="220" y="516" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Delta table</text>
+
+        <rect x="300" y="508" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+        <text x="320" y="516" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Source</text>
+
+        <rect x="380" y="508" width="14" height="10" rx="2" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="400" y="516" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Consumer</text>
+
+        <rect x="472" y="508" width="14" height="10" rx="2" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="492" y="516" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Rejected rows</text>
+
+        <line x1="592" y1="513" x2="620" y2="513" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <text x="628" y="516" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Gold build</text>
+
+        <line x1="700" y1="513" x2="728" y2="513" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="736" y="516" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Data flow</text>
+
+        <line x1="804" y1="513" x2="832" y2="513" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <text x="840" y="516" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Side path</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
